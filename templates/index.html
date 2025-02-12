@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aswan Residential Map Extractor</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+</head>
+
+<body>
+
+  <!-- Navbar -->
+  <div class="navbar">
+    <img src="{{ url_for('static', filename='images/logo png.png') }}" class="logo" width="70px">
+    <h1 class="navbar-text"><span style="color:#548d00;">NEL</span> PCCM Platform</h1>
+  </div>
+
+  <!-- Container for two sections -->
+  <div class="container">
+    <div class="section section-1">
+      <!-- Embed a Map (Use your generated Folium map here) -->
+      {% if map_html %}
+      <div width="100%" height="100%">{{ map_html | safe }}</div>
+      {% else %}
+      <iframe
+        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d4186.83293134134!2d31.278968070427624!3d30.063357595130054!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x14583f9f22630521%3A0x7b29c0a5e2c9469b!2sFaculty%20of%20Engineering%20Ain%20Shams%20University!5e0!3m2!1sen!2seg!4v1729857417669!5m2!1sen!2seg"
+        width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade"></iframe>
+      {% endif %}
+    </div>
+    <div class="section section-2">
+      <!-- Chat display area -->
+      <div class="chat-display" id="chatDisplay">
+        <!-- Chat messages will appear here -->
+        <div class="message user">Hello, how can I help you?</div>
+        <div class="message assistant">I want a car dealership for expensive cars it have 3 floors with min price.</div>
+        <div class="message user">Sure here is the most suitable lands for you</div>
+
+        <!-- LLM response -->
+        {% if llm_response %}
+        <div class="message user">{{ llm_response }}</div>
+        {% endif %}
+      </div>
+
+      <!-- Input area at the bottom of section 2 -->
+      <form method="POST" enctype="multipart/form-data">
+        <div class="chat-input-area">
+          <textarea name="user_input" id="user_input" rows="5" cols="100"
+            placeholder="Type your query here..."></textarea><br><br>
+          <label for="file-upload" class="attachment-btn"><i
+              class="material-icons attachment-btn">attachment</i></label>
+          <input type="file" id="file-upload" name="gdp_file" accept=".zip" style="display: none;">
+
+          <button type="submit" style="background-color: #548d00;">Generate Map</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    © 2024 NEL PCCM platform. All rights reserved.
+  </div>
+
+  <script src="{{ url_for('static', filename='js/pccm.js') }}"></script>
+</body>
+
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Two-Section Layout</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+  <!-- Navbar -->
+  <div class="navbar">
+    <img src="logo png.png" class="logo" width="70px">
+    <h1 class="navbar-text"><span style="color:#548d00;">NEL</span> PCCM Platform</h1>
+  </div>
+
+  <!-- Container for two sections -->
+  <div class="container">
+    <div class="section section-1">
+      {% if map_html %}
+      <div>{{ map_html | safe }}</div>
+      {% endif %}
+    </div>
+    <div class="section section-2">
+      <!-- Chat display area -->
+      <div class="chat-display" id="chatDisplay">
+        <!-- Chat messages will appear here -->
+        <div class="message user">Hello, how can I help you?</div>
+        <div class="message assistant">I want a car dealership for expensive cars it have 3 floors with min price.</div>
+        <div class="message user">Sure here is the most suitable lands for you</div>
+      </div>
+
+      <!-- Input area at the bottom of section 2 -->
+      <div class="chat-input-area">
+        <input type="text" id="chatInput" placeholder="Type your message here..." />
+        <button style="background-color: #548d00;" onclick="sendMessage()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    © 2024 NEL PCCM platform. All rights reserved.
+  </div>
+
+  <!-- Script to handle chat and message display -->
+  <script>
+    // Function to send a "done" message to the chat
+    function updateChatOnMapGeneration() {
+      const mapGenerated = {{ map_generated | tojson
+    }};
+    if (mapGenerated) {
+      // Add "done" message to the chat
+      const chatDisplay = document.getElementById('chatDisplay');
+      const message = document.createElement('div');
+      message.classList.add('message', 'assistant');
+      message.textContent = "Map has been successfully generated!";
+      chatDisplay.appendChild(message);
+    }
+    }
+
+    // Run the function when the page loads
+    window.onload = updateChatOnMapGeneration;
+  </script>
+</body>
+
+</html>

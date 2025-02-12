@@ -1,0 +1,322 @@
+from flask import Flask
+from flask import render_template
+from flask import request
+from flask import send_file
+import geopandas as gpd
+import folium
+import os
+import re
+from langchain_groq import ChatGroq
+from langchain.chains import ConversationChain
+from langchain.memory import ConversationSummaryMemory
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import PromptTemplate
+from langchain.chains import LLMChain
+import pandas as pd
+import ast
+from langchain_experimental.agents import create_pandas_dataframe_agent
+# Set environment variable for GROQ
+os.environ["GROQ_API_KEY"] = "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"
+
+app = Flask(__name__)
+
+# Define your LLM
+# Define your LLM
+llm = ChatGroq(
+    model="llama-3.3-70b-versatile",
+)
+
+# Define the Recommender and Agent classes here (same as your original code)
+prompt_template_Reco = PromptTemplate(
+    input_variables=["user_message"],
+    template="""
+    You are a recommendation system powered by a large language model.
+    Your task is to generate Python code that filters and sorts land properties based on specific criteria from a dataset with key attributes.
+
+    The dataset includes the following columns:
+
+    1. `Shape_Area_left` (Area of the Land)  -> [Continuous Numerical Values]
+    2. `عدد_الادوار` (Number of Floors)
+       - Options: ['ثلاثة_اربعة ادوار', 'دورين', 'دور', 'خمس ادوار_فاكثر']
+    3. `نوع_الانشاء` (Type of Construction)
+       - Options: ['حوائط حاملة', 'هيكلى', 'حجر', 'طوب لبن', 'اثار']
+    4. `حالة_المبنى` (Building Condition)
+       - Options: ['سليم', 'متصدع', 'اثار', 'متهدم']
+    5. `خدمة_الكهرباء` (Electricity Service)
+       - Options: ['متصل']
+    6. `خدمة_مياة_الشرب` (Water Supply Service)
+       - Options: ['متصل بشبكة', 'متصل بشكبة']
+    7. `خدمة_الصرف_الصحى` (Sewage Service)
+       - Options: ['متصل بشبكة متكاملة', 'وحدات منزلية', 'غير متصل']
+    9. `سعر_الارض` (Land Price) -> [Continuous Numerical Values]
+    10. `Density` (Population Density) -> [Continuous Numerical Values]
+
+    You will generate a Python function named `fun` that filters the DataFrame based on user-provided criteria and returns the top 50 results.
+
+    - Function Parameter:
+        - `data` (pandas DataFrame): The dataset to filter.
+
+    - Filtering Logic:
+        - If the user specifies "large" or "small," use `data[Column name].mean()` as a threshold for filtering larger or smaller properties, respectively.
+        - If the user provides a specific threshold, use that value instead for filtering.
+
+    - Reasoning Logic:
+        - For hospital: `Density`,`Shape_Area_left`,`عدد_الادوار`, minimize `سعر_الارض`.
+        - For supermarket: Maximize `Density`,`Shape_Area_left`,`عدد_الادوار`, minimize `سعر_الارض`.
+        - For home: Maximize `Density`,`Shape_Area_left`,`عدد_الادوار`, minimize `سعر_الارض`, and consider the number of floors for residential suitability.
+
+    Ensure the generated code is correct, efficient, and structured as follows:
+
+    - Function Name: `fun`
+    - Parameters: `data` Important: Only `data` there is No More Parameters.
+    - Return: Top 50 results sorted or filtered by the specified criteria.
+    Finally keep in mind this notes :
+      1- dont write any Examples usage.
+      2- If the question has `roads` ignore it and don't include it in the code.
+      3- Don't change any values in the Data Frame.
+      4- use only the columns (features) above.
+    User input: {user_message}
+    """
+)
+chain_ForExtract_Reco = prompt_template_Reco | llm | StrOutputParser()
+prompt_template_Roads = PromptTemplate(
+    input_variables=["user_message"],
+    template="""
+    You are a recommendation system powered by a large language model.
+    Your task is to generate Python code that filters and sorts land properties based on specific criteria from a dataset with key attributes.
+
+    The dataset includes the following columns:
+
+    1. `حالة_الرصف` means [(Pavement Condition)]
+       - Options: ['مرصوف', 'غير مرصوف']
+    2. `عرض_الطريق` -> [Continuous Numerical Values] means [(Road Width)]
+       - Unique Values: [9, 2, 15, 4, 12, 6, 20, 18, 50]
+
+    Only use this columns to not make any errors [حالة_الرصف,عرض_الطريق].
+
+    You will generate a Python function named `fun2` that filters the DataFrame based on user-provided criteria and returns the top 20 results.
+
+    - **Function Parameter**:
+        - `data` (pandas DataFrame): The dataset to filter.
+
+    - **Filtering Logic**:
+        - If the user specifies "large" or "small," use `data[Column name].mean()` as a threshold for filtering larger or smaller properties, respectively.
+        - If the user provides a specific threshold, use that value instead for filtering.
+
+    - **Reasoning Logic**:
+        - For all users, if not mentioned, maximize `عرض_الطريق`and make it `مرصوف` as possiable.
+
+    Ensure the generated code is correct, efficient, and structured as follows:
+
+    - **Function Name**: `fun2`
+    - **Parameters**: `data` - Important: Only `data` there are No More Parameters.
+    - **Return**: Top 20 results sorted or filtered by the specified criteria.
+
+    Finally, don't write any example usage.
+    And please use only the columns above `حالة_الرصف` and `عرض_الطريق` for filtering.
+    And Don't change any values in the Data Frame
+    User input: {user_message}
+    """
+)
+chain_ForExtract_Roads = prompt_template_Roads | llm | StrOutputParser()
+import re
+class Recommender:
+  def __init__(self,Chain):
+    self.chain=Chain
+  def invoke(self,user_input):
+    res= self.chain.invoke({"user_message": user_input})
+    matches = re.findall(r'```(.*?)```', res, re.DOTALL)
+    if "python" in matches[0].strip():
+      matches=matches[0].strip().replace("python","")
+    if type(matches)==list:
+      matches=matches[0]
+    generated_code = f"""
+    {matches}  # Clean the indentation and line breaks
+    """
+    return generated_code
+
+
+class Agent:
+  def __init__(self,rec,rec_Roads,Roads,GDF):
+    self.rec=rec
+    self.rec_Roads=rec_Roads
+    self.GDF=GDF.to_crs(epsg=4326)
+    self.Roads=Roads.to_crs(epsg=4326)
+  def invoke(self,user_input):
+    local_context = {}
+    res=self.rec.invoke(user_input)
+    try:
+        exec(res, globals(), local_context)
+    except Exception as e:
+        print(f"Error executing res: {e}")
+    if 'fun' in local_context:
+      resultsGDF = local_context['fun'](self.GDF.copy())
+
+    #resultsGDF=fun(self.GDF.copy())
+    resultsGDF=self.CombineGeoDF(resultsGDF.copy())
+
+    res2=self.rec_Roads.invoke(user_input)
+
+
+    try:
+        exec(res2, globals(), local_context)
+    except Exception as e:
+        print(f"Error executing res2: {e}")
+    if 'fun2' in local_context:
+      resultsGDF = local_context['fun2'](resultsGDF.copy())
+
+    return resultsGDF
+  def CombineGeoDF(self,GDF_Phase_1):
+    buffer_distance = 50
+
+    combined_gdf_buffered = GDF_Phase_1.copy()
+    combined_gdf_buffered['geometry'] = combined_gdf_buffered.geometry.buffer(buffer_distance)
+    combined_gdf_buffered['resultsGDF_index'] = combined_gdf_buffered.index
+
+    gdf_roads_buffered = self.Roads.copy()
+    gdf_roads_buffered=gdf_roads_buffered.drop(["اسم_الطريق"],axis=1)
+    gdf_roads_buffered=gdf_roads_buffered.dropna()
+    gdf_roads_buffered['geometry'] = gdf_roads_buffered.geometry.buffer(buffer_distance)
+
+    columns_to_keep = ['حالة_الرصف', 'عرض_الطريق']
+
+
+    merged_gdf_with_roads = gpd.sjoin(combined_gdf_buffered,  gdf_roads_buffered[columns_to_keep+ ['geometry']],
+                                        how='inner', predicate='intersects')
+    merged_gdf_with_roads.reset_index(drop=True, inplace=True)
+
+    for i, row in merged_gdf_with_roads.iterrows():
+      # Get the index from the row
+      resultsGDF_index = row["resultsGDF_index"]
+
+      # Update the geometry in resultsGDF2 based on resultsGDF
+      merged_gdf_with_roads.loc[i, "geometry"] = GDF_Phase_1.loc[resultsGDF_index, "geometry"]
+
+    return merged_gdf_with_roads
+# Function to generate a map and return the Folium map object
+def generate_map_old(user_input, gdf, roads):
+    rec = Recommender(chain_ForExtract_Reco)
+    rec_Roads = Recommender(chain_ForExtract_Roads)
+
+    agent = Agent(rec, rec_Roads, roads, gdf)
+    resultsGDF = agent.invoke(user_input)
+
+    aswan_location = [24.09, 32.90]
+    m = folium.Map(location=aswan_location, zoom_start=12)
+    gdf_filtered = resultsGDF[resultsGDF.geometry.notnull()]
+
+    def style_function(feature):
+        return {
+            'fillColor': 'red',
+            'color': 'blue',
+            'weight': 6,
+            'opacity': 1,
+            'fillOpacity': 0.5
+        }
+
+    for _, row in gdf_filtered.iterrows():
+        folium.GeoJson(
+            row['geometry'],
+            style_function=style_function
+        ).add_to(m)
+
+    return m
+
+
+def filter_houses(gdf, user_query):
+    """Use an AI agent to filter houses based on a user query."""
+    llm = ChatGroq(
+          temperature=0.2,
+          model_name="llama-3.1-8b-instant")
+    agent = create_pandas_dataframe_agent(llm, gdf, verbose=True,allow_dangerous_code=True,handle_parsing_errors=True)
+    response = agent.run(f"Filter houses based on: {user_query} and output list of indexes without any context or words just list of indexes.First explore the data to get better results,if u want to use thresholds dont randoms it instead use the Mean.")
+    return response
+
+
+def generate_map(indexes:list,gdf):
+
+    m = folium.Map(zoom_start=12)
+    gdf_filtered = gdf.iloc[ast.literal_eval(indexes)]
+
+    def style_function(feature):
+        return {
+            'fillColor': 'red',
+            'color': 'blue',
+            'weight': 6,
+            'opacity': 1,
+            'fillOpacity': 0.5
+        }
+
+    for _, row in gdf_filtered.iterrows():
+        folium.GeoJson(
+            row['geometry'],
+            style_function=style_function
+        ).add_to(m)
+
+    return m
+
+
+use_The_uploaded_gdf=False
+
+app = Flask(__name__)
+app.config["UPLOAD_FOLDER"] = "uploads"  # Folder to save uploaded files
+
+# Ensure the upload folder exists
+os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+gdf_uploaded=None
+@app.route("/", methods=["GET", "POST"])
+def index():
+    global use_The_uploaded_gdf
+    uploaded_file_name = None  # Store file name for display
+
+    if request.method == "POST":
+        user_input = request.form.get("user_input", "")
+
+        # Handle file upload
+        if "gdp_file" in request.files:
+            file = request.files["gdp_file"]
+
+            if file and file.filename.endswith(".zip"):  # Ensure it's a GDP file
+                file_path = os.path.join(app.config["UPLOAD_FOLDER"], file.filename)
+                file.save(file_path)
+                uploaded_file_name = file.filename  # Store the uploaded file name
+
+                print(f"Received file: {file.filename}")  # Print to console for debugging
+
+                # Load the uploaded GDP file (if supported by GeoPandas)
+                try:
+                    use_The_uploaded_gdf=True
+                    gdf_uploaded = gpd.read_file(file_path)
+                    print("GDP file loaded successfully!")
+                except Exception as e:
+                    print(f"Error loading GDP file: {e}")
+
+        # Load default GeoDataFrames
+        gdf_file = gpd.read_file("combined_gdf.gpkg")
+        roads_file = gpd.read_file('طرق.gdb.zip')
+        gdf_file = gdf_file.drop(["index_right", "Shape_Length_right", "Shape_Length_left", "Shape_Area_right"], axis=1)
+        
+        if not use_The_uploaded_gdf:
+            # Generate map
+            folium_map = generate_map_old(user_input, gdf_file, roads_file)
+        else:
+            try:
+                indexes=filter_houses(gdf_uploaded, user_input)
+                print(indexes)
+                folium_map = generate_map(indexes,gdf_uploaded)
+            except Exception as e:
+                indexes=filter_houses(gdf_uploaded, user_input)
+                print(indexes)
+                folium_map = generate_map(indexes,gdf_uploaded)
+        # Render map as HTML
+        
+        llm_response = llm.invoke(f"User input: {user_input} - Your task is only to provide a human-like response assume the map generated already dont say any information or numbers or facts.")
+        map_html = folium_map._repr_html_()
+        return render_template("index.html", map_html=map_html, uploaded_file_name=uploaded_file_name,llm_response=llm_response.content)
+
+    return render_template("index.html", map_html=None, uploaded_file_name=None)
+
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000)

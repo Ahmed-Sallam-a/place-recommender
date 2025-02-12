@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Two-Section Layout</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <div class="navbar">
+    <img src="logo png.png" class="logo" width="70px">
+    <h1 class="navbar-text"><span style="color:#548d00;">NEL</span> PCCM Platform</h1>
+  </div>
+
+  <!-- Container for two sections -->
+  <div class="container">
+    <div class="section section-1">
+        <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d4186.83293134134!2d31.278968070427624!3d30.063357595130054!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x14583f9f22630521%3A0x7b29c0a5e2c9469b!2sFaculty%20of%20Engineering%20Ain%20Shams%20University!5e0!3m2!1sen!2seg!4v1729857417669!5m2!1sen!2seg" width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    </div>
+    <div class="section section-2">
+        <!-- Chat display area -->
+        <div class="chat-display" id="chatDisplay">
+          <!-- Chat messages will appear here -->
+          <div class="message user">Hello, how can I help you?</div>
+          <div class="message assistant">I want a car dealership for expensive cars it have 3 floors with min price.</div>
+          <div class="message user">Sure here is the most suitable lands for you</div>
+        </div>
+  
+        <!-- Input area at the bottom of section 2 -->
+        <div class="chat-input-area">
+          <input type="text" id="chatInput" placeholder="Type your message here..." />
+          <button style="background-color: #548d00;" onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+</div>
+
+  <!-- Footer -->
+  <div class="footer">
+    © 2024 NEL PCCM platform. All rights reserved.
+  </div>
+</body>
+<script src="pccm.js"></script>
+</html>
