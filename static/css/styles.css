@@ -1,9 +1,16 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+
+
+
 /* Reset margin and padding */
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+    /* font-family: 'Poppins', sans-serif; */
   }
+
+
   .attachment-label {
     position: absolute;
     right: 10px;
@@ -17,6 +24,17 @@
   .attachment-label:hover {
     color: #548d00;
     cursor: pointer;
+  }
+
+  .attachment-div{
+    align-content: center;
+    padding: 2px;
+  }
+
+  .attachment-div:hover{
+    cursor: pointer;
+    background-color: #dce2d3;
+    border-radius: 300px;
   }
   
   #file-upload {
@@ -87,6 +105,8 @@
     padding: 10px;
     border-radius: 5px;
     max-width: 80%;
+    font-family: 'Poppins', sans-serif;
+
   }
   
   .user {

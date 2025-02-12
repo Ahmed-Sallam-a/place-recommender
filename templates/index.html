@@ -47,13 +47,16 @@
       <!-- Input area at the bottom of section 2 -->
       <form method="POST" enctype="multipart/form-data">
         <div class="chat-input-area">
-          <textarea name="user_input" id="user_input" rows="5" cols="100"
-            placeholder="Type your query here..."></textarea><br><br>
-          <label for="file-upload" class="attachment-btn"><i
-              class="material-icons attachment-btn">attachment</i></label>
+          <!-- <textarea name="user_input" id="user_input" rows="5" cols="100"
+            placeholder="Type your query here..."></textarea><br><br> -->
+          <input type="text" name="user_input" id="user_input">
+          <!-- <label for="file-upload" class="attachment-btn"><i class="material-icons attachment-btn">attachment</i></label> -->
+          <div class="attachment-div">
+            <label for="file-upload" class="material-icons">attachment</label>
+          </div>
           <input type="file" id="file-upload" name="gdp_file" accept=".zip" style="display: none;">
 
-          <button type="submit" style="background-color: #548d00;">Generate Map</button>
+          <button type="submit" style="background-color: #548d00; border-radius: 300px; width: 45px; height: 45px; align-content: center; text-align: center;"><p class="material-icons">send</p></button>
         </div>
       </form>
     </div>
