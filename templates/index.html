@@ -36,22 +36,16 @@
     <div class="section section-2">
       <!-- Chat display area -->
       <div class="chat-display" id="chatDisplay">
-        <!-- Chat messages will appear here -->
-        <!-- <div class="message user">Hello, how can I help you?</div>
-        <div class="message assistant">I want a car dealership for expensive cars it have 3 floors with min price.</div>
-        <div class="message user">Sure here is the most suitable lands for you</div> -->
-
-        <!-- LLM response -->
-        {% if user_message %}
-        <div class="message assistant">{{ user_message }}</div>
+        {% if user_messages %}
+        {% for i in range(user_messages|length) %}
+        <div class="message assistant">{{ user_messages[i] }}</div>
+        {% if i < llm_responses|length %}
+        <div class="message user">{{ llm_responses[i] }}</div>
         {% endif %}
-
-        <!-- LLM response -->
-        {% if llm_response %}
-        <div class="message user">{{ llm_response }}</div>
+        {% endfor %}
+        {% else %}
+        <div class="message user">Hello, how can I help you?</div>
         {% endif %}
-
-
       </div>
 
       <!-- Input area at the bottom of section 2 -->

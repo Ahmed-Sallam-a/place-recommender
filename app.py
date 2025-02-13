@@ -35,7 +35,6 @@ import ast
 '''===============================================================================================
 #             FLASK PROJECT INIT
 # =============================================================================================== '''
-
 # Set environment variable for GROQ
 app = Flask(__name__)
 
@@ -309,16 +308,21 @@ app.config["UPLOAD_FOLDER"] = "uploads"  # Folder to save uploaded files
 # Ensure the upload folder exists
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 gdf_uploaded=None
+
+# Add these global variables after the app initialization
+user_messages = []
+llm_responses = []
+
 @app.route("/", methods=["GET", "POST"])
 def index():
-    global use_The_uploaded_gdf
-    uploaded_file_name = None  # Store file name for display
+    global use_The_uploaded_gdf, user_messages, llm_responses
+    uploaded_file_name = None
 
-    # POST request is expected from index.html/submitBtn in the form 
     if request.method == "POST":
-        # Reading the input from the user_input input->text field
         user_input = request.form.get("user_input", "")
-
+        if user_input:
+            user_messages.append(user_input)
+        
         # Handle file upload
         if "gdp_file" in request.files:
             file = request.files["gdp_file"]
@@ -357,7 +361,10 @@ def index():
                 folium_map = generate_map(indexes,gdf_uploaded)
         # Render map as HTML
         
+        # Generate LLM response and append to responses list
         llm_response = llm.invoke(f"User input: {user_input} - Your task is only to provide a human-like response assume the map generated already dont say any information or numbers or facts.")
+        llm_responses.append(llm_response.content)
+        
         map_html = folium_map._repr_html_()
 
         # Rerendering the chat page
@@ -365,11 +372,11 @@ def index():
            "index.html",
             map_html=map_html,
             uploaded_file_name=uploaded_file_name, 
-            user_message=user_input,
-            llm_response=llm_response.content
+            user_messages=user_messages,
+            llm_responses=llm_responses
         )
 
-    return render_template("index.html", map_html=None, uploaded_file_name=None)
+    return render_template("index.html", map_html=None, uploaded_file_name=None, user_messages=[], llm_responses=[])
 
 
 
