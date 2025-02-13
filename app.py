@@ -1,26 +1,49 @@
+'''===============================================================================================
+#             PACKAGES DEFINITION
+# =============================================================================================== '''
+
+# ============= FLASK Packages ==============
 from flask import Flask
 from flask import render_template
 from flask import request
 from flask import send_file
+
+# ============= GeoPandas Packages and gdp file handling ==============
 import geopandas as gpd
 import folium
 import os
 import re
+
+# ============= Langchain & LLM Handling ==============
 from langchain_groq import ChatGroq
 from langchain.chains import ConversationChain
 from langchain.memory import ConversationSummaryMemory
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import PromptTemplate
 from langchain.chains import LLMChain
+from langchain_experimental.agents import create_pandas_dataframe_agent
+
+from GROQ_API_KEY import secret_api_key
+os.environ["GROQ_API_KEY"] = secret_api_key
+
+
+# ============= Extras ==============
+
 import pandas as pd
 import ast
-from langchain_experimental.agents import create_pandas_dataframe_agent
-# Set environment variable for GROQ
-os.environ["GROQ_API_KEY"] = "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"
 
+'''===============================================================================================
+#             FLASK PROJECT INIT
+# =============================================================================================== '''
+
+# Set environment variable for GROQ
 app = Flask(__name__)
 
-# Define your LLM
+
+'''===============================================================================================
+#             LLM & PROMPT TEMPLATE DEFINITION  
+# =============================================================================================== '''
+
 # Define your LLM
 llm = ChatGroq(
     model="llama-3.3-70b-versatile",
@@ -78,6 +101,7 @@ prompt_template_Reco = PromptTemplate(
     User input: {user_message}
     """
 )
+
 chain_ForExtract_Reco = prompt_template_Reco | llm | StrOutputParser()
 prompt_template_Roads = PromptTemplate(
     input_variables=["user_message"],
@@ -118,8 +142,15 @@ prompt_template_Roads = PromptTemplate(
     User input: {user_message}
     """
 )
+
 chain_ForExtract_Roads = prompt_template_Roads | llm | StrOutputParser()
+
 import re
+
+'''===============================================================================================
+#             RECOMMENDER CLASS  
+# =============================================================================================== '''
+# Uses the user_input as basis to LLM prompt to generate python code
 class Recommender:
   def __init__(self,Chain):
     self.chain=Chain
@@ -136,12 +167,18 @@ class Recommender:
     return generated_code
 
 
+'''===============================================================================================
+#             AGENT CLASS
+# =============================================================================================== '''
+# Uses the Recommender to generate and execute Python code for filtering and combining GeoDataFrames
+
 class Agent:
   def __init__(self,rec,rec_Roads,Roads,GDF):
     self.rec=rec
     self.rec_Roads=rec_Roads
     self.GDF=GDF.to_crs(epsg=4326)
     self.Roads=Roads.to_crs(epsg=4326)
+
   def invoke(self,user_input):
     local_context = {}
     res=self.rec.invoke(user_input)
@@ -166,6 +203,7 @@ class Agent:
       resultsGDF = local_context['fun2'](resultsGDF.copy())
 
     return resultsGDF
+  
   def CombineGeoDF(self,GDF_Phase_1):
     buffer_distance = 50
 
@@ -193,6 +231,12 @@ class Agent:
       merged_gdf_with_roads.loc[i, "geometry"] = GDF_Phase_1.loc[resultsGDF_index, "geometry"]
 
     return merged_gdf_with_roads
+  
+
+'''===============================================================================================
+#             MAP GENERATION FUNCTIONS
+# =============================================================================================== '''
+
 # Function to generate a map and return the Folium map object
 def generate_map_old(user_input, gdf, roads):
     rec = Recommender(chain_ForExtract_Reco)
@@ -225,9 +269,7 @@ def generate_map_old(user_input, gdf, roads):
 
 def filter_houses(gdf, user_query):
     """Use an AI agent to filter houses based on a user query."""
-    llm = ChatGroq(
-          temperature=0.2,
-          model_name="llama-3.1-8b-instant")
+    llm = ChatGroq(temperature=0.2, model_name="llama-3.1-8b-instant")
     agent = create_pandas_dataframe_agent(llm, gdf, verbose=True,allow_dangerous_code=True,handle_parsing_errors=True)
     response = agent.run(f"Filter houses based on: {user_query} and output list of indexes without any context or words just list of indexes.First explore the data to get better results,if u want to use thresholds dont randoms it instead use the Mean.")
     return response
@@ -256,6 +298,9 @@ def generate_map(indexes:list,gdf):
     return m
 
 
+'''===============================================================================================
+#             FLASK APPLICATION DEFINITION
+# =============================================================================================== '''
 use_The_uploaded_gdf=False
 
 app = Flask(__name__)
@@ -269,7 +314,9 @@ def index():
     global use_The_uploaded_gdf
     uploaded_file_name = None  # Store file name for display
 
+    # POST request is expected from index.html/submitBtn in the form 
     if request.method == "POST":
+        # Reading the input from the user_input input->text field
         user_input = request.form.get("user_input", "")
 
         # Handle file upload
@@ -312,7 +359,15 @@ def index():
         
         llm_response = llm.invoke(f"User input: {user_input} - Your task is only to provide a human-like response assume the map generated already dont say any information or numbers or facts.")
         map_html = folium_map._repr_html_()
-        return render_template("index.html", map_html=map_html, uploaded_file_name=uploaded_file_name,llm_response=llm_response.content)
+
+        # Rerendering the chat page
+        return render_template(
+           "index.html",
+            map_html=map_html,
+            uploaded_file_name=uploaded_file_name, 
+            user_message=user_input,
+            llm_response=llm_response.content
+        )
 
     return render_template("index.html", map_html=None, uploaded_file_name=None)
 

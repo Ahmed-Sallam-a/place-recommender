@@ -1,12 +1,12 @@
 function sendMessage() {
     const chatDisplay = document.getElementById("chatDisplay");
-    const chatInput = document.getElementById("chatInput");
+    const chatInput = document.getElementById("user_input");
     const userMessage = chatInput.value.trim();
   
     if (userMessage) {
       // Append user message
       const userMessageDiv = document.createElement("div");
-      userMessageDiv.className = "message user";
+      userMessageDiv.className = "message assistant";
       userMessageDiv.textContent = userMessage;
       chatDisplay.appendChild(userMessageDiv);
   
@@ -16,7 +16,7 @@ function sendMessage() {
       // Simulate assistant response
       setTimeout(() => {
         const assistantMessageDiv = document.createElement("div");
-        assistantMessageDiv.className = "message assistant";
+        assistantMessageDiv.className = "message user";
         assistantMessageDiv.textContent = "This is an automated response.";
         chatDisplay.appendChild(assistantMessageDiv);
   
@@ -28,8 +28,9 @@ function sendMessage() {
       chatDisplay.scrollTop = chatDisplay.scrollHeight;
     }
   }
-// Add this event listener to detect Enter and Shift + Enter
-document.getElementById("chatInput").addEventListener("keydown", function (event) {
+
+  // Add this event listener to detect Enter and Shift + Enter
+document.getElementById("user_input").addEventListener("keydown", function (event) {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault(); // Prevents new line from being added
       sendMessage(); // Calls the sendMessage function
