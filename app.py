@@ -28,7 +28,6 @@ os.environ["GROQ_API_KEY"] = secret_api_key
 
 
 # ============= Extras ==============
-
 import pandas as pd
 import ast
 
@@ -42,7 +41,6 @@ app = Flask(__name__)
 '''===============================================================================================
 #             LLM & PROMPT TEMPLATE DEFINITION  
 # =============================================================================================== '''
-
 # Define your LLM
 llm = ChatGroq(
     model="llama-3.3-70b-versatile",
@@ -266,11 +264,38 @@ def generate_map_old(user_input, gdf, roads):
     return m
 
 
+# def filter_houses(gdf, user_query):
+#     """Use an AI agent to filter houses based on a user query."""
+#     llm = ChatGroq(temperature=0.2, model_name="llama-3.1-8b-instant")
+#     agent = create_pandas_dataframe_agent(llm, gdf, verbose=True,allow_dangerous_code=True,handle_parsing_errors=True)
+#     response = agent.run(f"Filter houses based on: {user_query} and output list of indexes without any context or words just list of indexes.First explore the data to get better results,if u want to use thresholds dont randoms it instead use the Mean.")
+#     return response
+
+def create_filter_prompt(user_query):
+    """
+    Creates a dynamic filter prompt based on the user's query and dataset.
+    """
+
+    prompt = f"""
+    Filter houses based on: {user_query}
+    - First, explore the dataset to understand the distribution of values. 
+    - If using thresholds (e.g., price, area), use the mean instead of arbitrary values.
+    - Output only a list of indexes, without any context or extra words.
+    - Example output format: [3, 7, 15, 22, 38, 41, 57, 68, 79]
+    """
+    return prompt
+
 def filter_houses(gdf, user_query):
+    print(f"gdf: {gdf}")
+    print(f"user_query: {user_query}")
     """Use an AI agent to filter houses based on a user query."""
-    llm = ChatGroq(temperature=0.2, model_name="llama-3.1-8b-instant")
+    llm = ChatGroq(
+          temperature=0.2,
+          model_name="mixtral-8x7b-32768")
     agent = create_pandas_dataframe_agent(llm, gdf, verbose=True,allow_dangerous_code=True,handle_parsing_errors=True)
-    response = agent.run(f"Filter houses based on: {user_query} and output list of indexes without any context or words just list of indexes.First explore the data to get better results,if u want to use thresholds dont randoms it instead use the Mean.")
+    filter_prompt = create_filter_prompt(user_query)
+    response = agent.run(filter_prompt)
+    print(response)
     return response
 
 
@@ -340,11 +365,15 @@ def index():
                 file.save(file_path)
                 uploaded_file_name = file.filename
                 try:
-                    gdf_uploaded = gpd.read_file(file_path)
-                    indexes = filter_houses(gdf_uploaded, user_input)
-                    folium_map = generate_map(indexes, gdf_uploaded)
+                    # gdf_uploaded = gpd.read_file(file_path)
+                    # indexes = filter_houses(gdf_uploaded, user_input)
+                    print("before indexes")
+                    indexes = filter_houses(gdf_file, user_input)
+                    # folium_map = generate_map(indexes, gdf_uploaded)
+                    folium_map = generate_map(indexes, gdf_file)
                 except Exception as e:
                     print(f"Error processing custom file: {e}")
+                    # print(gdf_file, gdf_uploaded)
                     return "Error processing uploaded file", 400
             else:
                 return "Please upload a valid .gdb.zip file", 400
@@ -366,10 +395,7 @@ def index():
             user_messages=user_messages,
             llm_responses=llm_responses
         )
-
     return render_template("index.html", map_html=None, uploaded_file_name=None, user_messages=[], llm_responses=[])
-
-
 
 if __name__ == "__main__":
     app.run(debug=True, host="0.0.0.0", port=5000)

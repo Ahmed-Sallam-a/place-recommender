@@ -7,6 +7,98 @@
   <title>Aswan Residential Map Extractor</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <style>
+    .model-select {
+      padding: 8px;
+      margin-right: 10px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    .chat-input-area {
+      display: flex;
+      align-items: center;
+      padding: 10px;
+      gap: 10px;
+      background: #fff;
+      border-top: 1px solid #eee;
+    }
+
+    .button-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #548d00;
+      padding: 8px;
+      border-radius: 50%;
+      transition: background-color 0.3s;
+    }
+
+    .icon-button:hover {
+      background-color: #f0f0f0;
+    }
+
+    .send-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #548d00;
+      border: none;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    .send-button:hover {
+      background-color: #446f00;
+    }
+
+    .send-button .material-icons {
+      color: white;
+    }
+
+    #user_input {
+      flex: 1;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 20px;
+      font-size: 14px;
+    }
+
+    /* Add these new styles for popup messages */
+    .popup {
+      display: none;
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 15px 25px;
+      background-color: #ff6b6b;
+      color: white;
+      border-radius: 5px;
+      z-index: 1000;
+      animation: slideIn 0.3s ease-out, fadeOut 0.3s ease-out 2.7s forwards;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    @keyframes fadeOut {
+      from { opacity: 1; }
+      to { opacity: 0; visibility: hidden; }
+    }
+  </style>
 </head>
 
 <body>
@@ -78,15 +170,38 @@
   </div>
 
   <!-- <script src="{{ url_for('static', filename='js/pccm.js') }}"></script> -->
+  <div id="errorPopup" class="popup"></div>
+
   <script>
+    function showPopupMessage(message) {
+        const popup = document.getElementById('errorPopup');
+        popup.textContent = message;
+        popup.style.display = 'block';
+        
+        // Hide the popup after 3 seconds
+        setTimeout(() => {
+            popup.style.display = 'none';
+        }, 3000);
+    }
+
     document.getElementById('modelSelect').addEventListener('change', function() {
-      if (this.value === 'custom') {
-        const fileInput = document.getElementById('gdp_file');
-        if (!fileInput.files.length) {
-          alert('Please upload a .gdb.zip file first');
-          this.value = 'default';
+        if (this.value === 'custom') {
+            const fileInput = document.getElementById('file-upload');
+            if (!fileInput.files.length) {
+                showPopupMessage('Please upload a .gdb.zip file first');
+                this.value = 'default';
+            }
         }
-      }
+    });
+
+    document.getElementById('file-upload').addEventListener('change', function() {
+        const file = this.files[0];
+        if (file) {
+            if (!file.name.endsWith('.zip')) {
+                showPopupMessage('Please select a valid .gdb.zip file');
+                this.value = '';
+            }
+        }
     });
 
     document.getElementById('user_input').addEventListener('keypress', function(e) {
@@ -96,74 +211,6 @@
         }
     });
   </script>
-
-  <style>
-    .model-select {
-      padding: 8px;
-      margin-right: 10px;
-      border-radius: 5px;
-      border: 1px solid #ccc;
-    }
-
-    .chat-input-area {
-      display: flex;
-      align-items: center;
-      padding: 10px;
-      gap: 10px;
-      background: #fff;
-      border-top: 1px solid #eee;
-    }
-
-    .button-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .icon-button {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      color: #548d00;
-      padding: 8px;
-      border-radius: 50%;
-      transition: background-color 0.3s;
-    }
-
-    .icon-button:hover {
-      background-color: #f0f0f0;
-    }
-
-    .send-button {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background-color: #548d00;
-      border: none;
-      border-radius: 50%;
-      width: 40px;
-      height: 40px;
-      cursor: pointer;
-      transition: background-color 0.3s;
-    }
-
-    .send-button:hover {
-      background-color: #446f00;
-    }
-
-    .send-button .material-icons {
-      color: white;
-    }
-
-    #user_input {
-      flex: 1;
-      padding: 12px;
-      border: 1px solid #ccc;
-      border-radius: 20px;
-      font-size: 14px;
-    }
-  </style>
 </body>
 
 </html>
