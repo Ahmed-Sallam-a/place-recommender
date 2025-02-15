@@ -59,7 +59,18 @@
             <label for="file-upload" class="material-icons">attachment</label>
           </div>
           <input type="file" id="file-upload" name="gdp_file" accept=".zip" style="display: none;">
-
+          <div class="input-container">
+            <select id="modelSelect" name="model_choice" class="model-select">
+              <option value="default">Default: Aswan Model</option>
+              <option value="custom">Custom Model</option>
+            </select>
+            <div class="attachment-div">
+              <label for="gdp_file">
+                <i class="fas fa-paperclip"></i>
+              </label>
+              <input type="file" id="gdp_file" name="gdp_file" accept=".zip" style="display: none;">
+            </div>
+          </div>
           <button type="submit" id="submitBtn" style="background-color: #548d00; border-radius: 300px; width: 45px; height: 45px; align-content: center; text-align: center;"><p class="material-icons">send</p></button>
         </div>
       </form>
@@ -72,6 +83,26 @@
   </div>
 
   <script src="{{ url_for('static', filename='js/pccm.js') }}"></script>
+  <script>
+    document.getElementById('modelSelect').addEventListener('change', function() {
+      if (this.value === 'custom') {
+        const fileInput = document.getElementById('gdp_file');
+        if (!fileInput.files.length) {
+          alert('Please upload a .gdb.zip file first');
+          this.value = 'default';
+        }
+      }
+    });
+  </script>
+
+  <style>
+    .model-select {
+      padding: 8px;
+      margin-right: 10px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+  </style>
 </body>
 
 </html>

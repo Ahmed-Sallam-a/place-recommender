@@ -320,47 +320,38 @@ def index():
 
     if request.method == "POST":
         user_input = request.form.get("user_input", "")
+        model_choice = request.form.get("model_choice", "default")
+        
         if user_input:
             user_messages.append(user_input)
         
-        # Handle file upload
-        if "gdp_file" in request.files:
-            file = request.files["gdp_file"]
-
-            if file and file.filename.endswith(".zip"):  # Ensure it's a GDP file
-                file_path = os.path.join(app.config["UPLOAD_FOLDER"], file.filename)
-                file.save(file_path)
-                uploaded_file_name = file.filename  # Store the uploaded file name
-
-                print(f"Received file: {file.filename}")  # Print to console for debugging
-
-                # Load the uploaded GDP file (if supported by GeoPandas)
-                try:
-                    use_The_uploaded_gdf=True
-                    gdf_uploaded = gpd.read_file(file_path)
-                    print("GDP file loaded successfully!")
-                except Exception as e:
-                    print(f"Error loading GDP file: {e}")
-
         # Load default GeoDataFrames
         gdf_file = gpd.read_file("combined_gdf.gpkg")
         roads_file = gpd.read_file('طرق.gdb.zip')
         gdf_file = gdf_file.drop(["index_right", "Shape_Length_right", "Shape_Length_left", "Shape_Area_right"], axis=1)
-        
-        if not use_The_uploaded_gdf:
-            # Generate map
-            folium_map = generate_map_old(user_input, gdf_file, roads_file)
+
+        if model_choice == "custom":
+            if "gdp_file" not in request.files:
+                return "Please upload a file first", 400
+                
+            file = request.files["gdp_file"]
+            if file and file.filename.endswith(".zip"):
+                file_path = os.path.join(app.config["UPLOAD_FOLDER"], file.filename)
+                file.save(file_path)
+                uploaded_file_name = file.filename
+                try:
+                    gdf_uploaded = gpd.read_file(file_path)
+                    indexes = filter_houses(gdf_uploaded, user_input)
+                    folium_map = generate_map(indexes, gdf_uploaded)
+                except Exception as e:
+                    print(f"Error processing custom file: {e}")
+                    return "Error processing uploaded file", 400
+            else:
+                return "Please upload a valid .gdb.zip file", 400
         else:
-            try:
-                indexes=filter_houses(gdf_uploaded, user_input)
-                print(indexes)
-                folium_map = generate_map(indexes,gdf_uploaded)
-            except Exception as e:
-                indexes=filter_houses(gdf_uploaded, user_input)
-                print(indexes)
-                folium_map = generate_map(indexes,gdf_uploaded)
-        # Render map as HTML
-        
+            # Use default model
+            folium_map = generate_map_old(user_input, gdf_file, roads_file)
+
         # Generate LLM response and append to responses list
         llm_response = llm.invoke(f"User input: {user_input} - Your task is only to provide a human-like response assume the map generated already dont say any information or numbers or facts.")
         llm_responses.append(llm_response.content)
