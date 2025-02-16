@@ -19,7 +19,7 @@ function sendMessage() {
         assistantMessageDiv.className = "message user";
         assistantMessageDiv.textContent = "This is an automated response.";
         chatDisplay.appendChild(assistantMessageDiv);
-  
+
         // Scroll to the bottom of the chat display
         chatDisplay.scrollTop = chatDisplay.scrollHeight;
       }, 1000);
@@ -31,9 +31,9 @@ function sendMessage() {
 
   // Add this event listener to detect Enter and Shift + Enter
 document.getElementById("user_input").addEventListener("keydown", function (event) {
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault(); // Prevents new line from being added
-      sendMessage(); // Calls the sendMessage function
-    }
-  });
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault(); // Prevents new line from being added
+    sendMessage(); // Calls the sendMessage function
+  }
+});
     
